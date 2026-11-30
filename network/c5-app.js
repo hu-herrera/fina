@@ -25,7 +25,7 @@ function status(id){
 const pcs=s=>M.endpoints(site(s.id)),access=(id,pc)=>{const current=state(id),effective=status('cm').dc.servicesHost?current:{...current,faults:[...current.faults,'wifi:auth']};return M.access(site(id),effective,pc,status(id));};
 const label=()=>variant==='A'?'A · Cisco / Palo Alto':'B · MikroTik / OPNsense';
 const rate=n=>n>=1000?(n/1000)+' Gbps':n+' Mbps';
-const wanCapacity=w=>w.id==='leo'?'↓ '+rate(w.terminal_peak_down_mbps)+' · ↑ '+rate(w.terminal_peak_up_mbps):w.up_required_mbps?'↓ '+rate(w.down_required_mbps)+' · ↑ '+rate(w.up_required_mbps):'Contingencia móvil';
+const wanCapacity=w=>w.up_required_mbps?'↓ '+rate(w.down_required_mbps)+' · ↑ '+rate(w.up_required_mbps):'Contingencia móvil';
 const edgeLabel=(id,node)=>id==='cm'?node:(node==='r1'?'R1':'R2');
 const modelName=(id,node)=>{const p=site(id);return node.startsWith('sw')?p.after.switch_models[Number(node.at(-1))-1]:node.startsWith('r')?p.after.router_model:node.startsWith('fw')?p.after.firewall_model:p.server_devices?.find(d=>d.id===node)?.model|| (node.startsWith('ap')?p.after.ap_model:p.after.wan_distributor_models?.[node]||'Distribuidor WAN');};
 function wrap(name,fn){const old=root[name];if(typeof old!=='function')throw Error('Missing C5 integration '+name);root[name]=function(...args){return enabled()?fn(...args):old.apply(this,args);};}
@@ -328,7 +328,7 @@ wrap('openProveedorModal',(id,k)=>{
  const bar=document.getElementById('dev-tabs'),body=document.getElementById('dev-body');
  function show(tab){
    for(const button of bar.children)button.classList.toggle('active',button.textContent===tab);
-   if(tab==='Estado')body.innerHTML=deviceTable(['Servicio','Valor'],[['Operador',name],['Estado',displayLinkStates(id)[k]],['Capacidad',w.terminal_peak_down_mbps?'Hasta '+rate(w.terminal_peak_down_mbps)+' ↓ / '+rate(w.terminal_peak_up_mbps)+' ↑':wanCapacity(w)],['Distribuidor',w.distributor],...(w.data_gb?[['Bolsa mensual',w.data_gb+' GB']]:[])]);
+   if(tab==='Estado')body.innerHTML=deviceTable(['Servicio','Valor'],[['Operador',name],['Estado',displayLinkStates(id)[k]],['starlink','leo'].includes(w.id)?['Capacidad de diseño',wanCapacity(w)]:['Capacidad',w.terminal_peak_down_mbps?'Hasta '+rate(w.terminal_peak_down_mbps)+' ↓ / '+rate(w.terminal_peak_up_mbps)+' ↑':wanCapacity(w)],['Distribuidor',w.distributor],...(w.data_gb?[['Bolsa mensual',w.data_gb+' GB']]:[])]);
    if(tab==='Interfaces')body.innerHTML=deviceTable(['Extremo','Dirección IP'],ports.map(([key,value])=>[key.toUpperCase(),value]));
    if(tab==='VLAN / Redes')body.innerHTML=deviceTable(['Parámetro','Valor'],[['VLAN de transporte',w.vlan],['Subred de entrega',h.network],['Distribuidor WAN',w.distributor],['NAT transversal',h.nat_t_required?'Requerido':'Sin requisito registrado']]);
    if(tab==='Configuración'){const pre=document.createElement('pre');pre.className='c5-config-text';pre.textContent=config;body.replaceChildren(pre);}

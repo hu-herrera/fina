@@ -150,7 +150,7 @@ window.ClientStory={
       "expectedBranchWan": "starlink",
       "expectedCentralWan": "starlink",
       "expectedPing": true,
-      "capacity": "Starlink: referencia Arica 100/100 Mbps y Casa Matriz 1.000/1.000 Mbps."
+      "capacity": "Starlink: 1 Gbps simétrico por sede."
     },
     {
       "label": "Starlink fuera",
@@ -158,7 +158,7 @@ window.ClientStory={
       "expectedBranchWan": "leo",
       "expectedCentralWan": "leo",
       "expectedPing": true,
-      "capacity": "Leo: terminal de hasta 1.000/400 Mbps; referencia de aceptación Arica 10/10 Mbps."
+      "capacity": "Amazon Leo: 1 Gbps simétrico por sede."
     },
     {
       "label": "Leo fuera",
