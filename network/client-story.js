@@ -94,7 +94,7 @@ window.ClientStory={
       "expectedWan": "starlink",
       "message": "Ahora hacemos la misma consulta con la nueva red. Si falla Starlink, el ejecutivo vuelve a consultar por Leo. El objetivo es recuperar el acceso al sistema en cinco minutos como máximo.",
       "points": [
-        "La nube representa la red del operador. Con 5G o 4G, cada sede se conecta a través de una antena terrestre. El ping muestra el viaje de ida y vuelta. La aplicación y la telefonía tienen sus propias pruebas de acceso.",
+        "La nube representa la red del operador. Con 5G o 4G, cada sede se conecta a través de una antena terrestre. El ping muestra el viaje de ida y vuelta.",
         "Con WOM 4G se priorizan el sistema y las llamadas. La meta por sucursal es un 99,95 % de disponibilidad anual."
       ],
       "expected": "El recorrido automático termina con la ida y vuelta por WOM 4G.",

@@ -245,7 +245,7 @@ function go(index,keepCascade=false){
  traceLayout(s.visual==='map'&&Boolean(s.demo)&&!['before-ok','before-cut','wan-cascade'].includes(s.id));
  $('story-result').textContent='';$('story-result').className='';
  if(s.visual==='security')securityPanel();
- if(s.visual==='short')closingFilm();else if(s.visual==='topology')diagram();else if(s.visual==='budget')budget();else if(s.visual==='summary')summaryPanel(s.id);else{zoomReset();requestAnimationFrame(()=>{if(state.active&&state.generation===generation){if(s.demo&&!['before-ok','before-cut','wan-cascade'].includes(s.id))runDemo(false);else if(s.id==='closing')startClosingTraffic();else if(s.demo==='wan-cascade'){if(state.cascadePlayed)runDemo(false);else scheduleDemo(runCascadeAction,3500);}else zoomReset();}});}
+ if(s.visual==='short')closingFilm();else if(s.visual==='topology')diagram();else if(s.visual==='budget')budget();else if(s.visual==='summary')summaryPanel(s.id);else{zoomReset();requestAnimationFrame(()=>{if(state.active&&state.generation===generation){if(s.demo&&!['before-ok','before-cut','wan-cascade'].includes(s.id))runDemo(false);else if(s.id==='closing')startClosingTraffic();else if(s.demo==='wan-cascade'){if(state.cascadePlayed)runDemo(false);else $('story-wan-next').focus({preventScroll:true});}else zoomReset();}});}
 }
 function diagram(before=true){
  const mode=before?'antes':'despues';
@@ -403,7 +403,7 @@ function close(){delete document.getElementById("map-container").dataset.cellula
  if(document.fullscreenElement===$('presentation-overlay'))document.exitFullscreen().catch(()=>{});
  $('presentation-launch').focus();
 }
-root.ClientPresentation={get paused(){return pausedAt!==null;},install,start,close,go,authorize,get active(){return state.active;},get index(){return state.index;},get report(){return state.lastReport;}};
+root.ClientPresentation={get paused(){return pausedAt!==null;},get keepOrbitMoving(){return state.active&&scene().id==='wan-cascade';},install,start,close,go,authorize,get active(){return state.active;},get index(){return state.index;},get report(){return state.lastReport;}};
 })(window);
 
 

@@ -1817,7 +1817,7 @@ function animateSats(now=performance.now()){
   SAT_ANIMATION_LAST=now;
   // Freeze decorative map work while the user is reading a console or a modal.
   // WAN availability is derived from the topology model, not from orbital frames.
-  if(window.ClientPresentation?.paused||document.hidden||document.querySelector('.sm-overlay.vis,.dev-overlay.vis,.moverlay.vis')||
+  if((window.ClientPresentation?.paused&&!window.ClientPresentation.keepOrbitMoving)||document.hidden||document.querySelector('.sm-overlay.vis,.dev-overlay.vis,.moverlay.vis')||
      !document.getElementById('map-container')?.getClientRects().length){requestAnimationFrame(animateSats);return;}
   const esModoAntes = ST.mode === 'antes';
   syncMapLayersVisibility();
@@ -7007,8 +7007,8 @@ addLog('Click en sede/satélite/torre/proveedor → modal de configuración','ok
 <script src="./network/c5-device-config.js?v=mobile-recovery-2"></script>
 <script src="./network/c5-app.js?v=satelital-simetrico-1"></script>
 <link rel="stylesheet" href="./network/client-presentation.css?v=wan-20261126">
-<script src="./network/client-story.js?v=satelital-simetrico-1"></script>
-<script src="./network/client-presentation.js?v=mpls-national-1"></script>
+<script src="./network/client-story.js?v=pausa-mapa-1"></script>
+<script src="./network/client-presentation.js?v=pausa-mapa-1"></script>
 <script src="./network/packet-workbench.js?v=client-20261023"></script>
 </body>
 </html>
