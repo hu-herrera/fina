@@ -344,13 +344,20 @@ function closingFilm(){
          motion.beginElement();
        }
        send(trip,()=>{
-         if(!ok){showQuota(false);button.disabled=false;if(step===2)scheduleDemo(advance,6500);return;}
+         if(!ok){
+           if(step===3){
+             svg.setAttribute('viewBox',[Math.min(cx,pole[0])-94,Math.min(cy,pole[1])-94,300,200].join(' '));
+             const cut=sites.querySelector('[data-central-cut]');
+             if(cut)sites.append(cut);
+           }
+           showQuota(false);button.disabled=false;if(step===2)scheduleDemo(advance,6500);return;
+         }
          status.textContent='Casa Matriz recibe la consulta y envía la respuesta a Arica.';
          packet.replaceChildren();packet.setAttribute('fill','#70efd6');
          send([...trip].reverse(),()=>{showQuota(true);button.disabled=false;status.textContent='Respuesta recibida en Arica. El ejecutivo puede continuar la atención.';scheduleDemo(advance,5500);});
        });
      }
-     if(!ok&&example)add(sites,'text',{x:end[0]-9,y:end[1]+8,fill:'#ff866e','font-size':32},'×');
+     if(!ok&&example)add(sites,'text',{...(step===3?{'data-central-cut':''}:{}),x:end[0]-9,y:end[1]+8,fill:'#ff866e','font-size':32},'×');
      if(example)add(sites,'text',{x:x+12,y:y+6,fill:'white','font-size':23},'Arica');
    }
    if(step===3)routes.append(routes.querySelector('[data-office="'+route().source+'"]'));
