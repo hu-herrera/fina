@@ -59,3 +59,10 @@ body.client-presenting #sm-overlay{z-index:5900}body.client-presenting #dev-over
 .client-stage.demo-paused #stage-pause{outline:2px solid #ffd166}
 
 #story-diagram>button{align-self:center;flex:none;margin-top:4px}
+
+#stage-cover{display:none}
+.client-stage.show-cover>:not(#stage-cover){display:none!important}
+.client-stage.show-cover #stage-cover{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5vw;background:#faf9f6;color:#092b40;cursor:pointer;outline:none}
+#stage-cover img{width:clamp(165px,23vw,340px);height:auto;margin-bottom:clamp(26px,7vh,84px)}
+#stage-cover h1{margin:0;font-size:clamp(36px,7vw,105px);line-height:1.08;letter-spacing:-.045em}
+#stage-cover p{margin:1em 0 0;font-size:clamp(18px,2.4vw,36px);color:#355267}

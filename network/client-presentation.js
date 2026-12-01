@@ -144,10 +144,11 @@ function install(){
  const launch=document.createElement('button');launch.id='presentation-launch';launch.type='button';launch.textContent='Presentar';launch.onclick=start;$('topbar').append(launch);
  const notice=document.createElement('span');notice.id='presentation-launch-status';notice.setAttribute('role','status');$('topbar').append(notice);
  const stage=document.createElement('section');stage.id='presentation-overlay';stage.className='client-stage';stage.hidden=true;stage.setAttribute('role','dialog');stage.setAttribute('aria-modal','true');stage.setAttribute('aria-label','Presentación al cliente');
- stage.innerHTML=`<header class="client-head"><span class="presentation-brand"><img class="duoc-logo" width="180" height="44" src="assets/duoc-uc.png" alt="Duoc UC"></span><div><label>Alternativa <select id="story-variant" aria-label="Alternativa de presentación"><option value="A">A · Cisco / Palo Alto</option><option value="B">B · MikroTik / OPNsense</option></select></label><button id="stage-pause" type="button" aria-pressed="false">Pausar (P)</button><button id="story-fullscreen" type="button">Pantalla completa</button><button id="stage-close" type="button">Salir</button></div></header>
+ stage.innerHTML=`<section id="stage-cover" tabindex="0" role="button" aria-label="Financiera Pacífico. Avanzar a la presentación"><img src="assets/duoc-uc.png" alt="Duoc UC"><h1>Financiera Pacífico</h1><p>Hugo Eduardo Herrera Inostroza</p></section><header class="client-head"><span class="presentation-brand"><img class="duoc-logo" width="180" height="44" src="assets/duoc-uc.png" alt="Duoc UC"></span><div><label>Alternativa <select id="story-variant" aria-label="Alternativa de presentación"><option value="A">A · Cisco / Palo Alto</option><option value="B">B · MikroTik / OPNsense</option></select></label><button id="stage-pause" type="button" aria-pressed="false">Pausar (P)</button><button id="story-fullscreen" type="button">Pantalla completa</button><button id="stage-close" type="button">Salir</button></div></header>
  <main class="client-body"><article class="client-copy"><p id="stage-kicker" class="client-section"></p><h1 id="stage-title"></h1><p id="stage-description" class="client-message"></p><p id="story-scope" class="client-scope"></p><ul id="stage-facts"></ul><p id="story-future" class="client-expansion" hidden></p><div class="client-actions"><button id="story-replay" type="button">Repetir demostración</button><button id="story-wan-next" type="button" hidden>Simular caída siguiente</button><button id="story-policy" type="button" hidden>Autorizar este diagnóstico</button><button id="story-acl" type="button" hidden>Explorar las ACL</button><button id="story-topology" type="button">Ver topología</button></div><p id="story-result" role="status" aria-live="polite"></p></article><div class="client-visual"><div id="story-map-slot"></div><div id="story-diagram" hidden></div><div id="story-budget" hidden></div><div id="story-security" hidden></div></div></main>
  <footer class="client-footer"><div><button id="stage-prev" type="button">Anterior</button><span id="stage-progress"></span><button id="stage-next" type="button">Siguiente diapositiva</button></div><p>Flechas: diapositivas · Esc: cerrar</p></footer>`;
  document.body.append(stage);
+ $('stage-cover').onclick=()=>go(0);
  $('stage-pause').onclick=()=>setPaused(pausedAt===null);
  $('stage-next').onclick=()=>go(state.index+1);$('stage-prev').onclick=()=>go(state.index-1);$('stage-close').onclick=close;
  $('story-replay').onclick=()=>{if(scene().id==='before-cut'){go(state.index);return;}if(scene().id==='before-ok'){traceLayout(true);runDemo(false);}else go(state.index);};$('story-policy').onclick=authorize;$('story-wan-next').onclick=runCascadeAction;
@@ -159,6 +160,12 @@ function install(){
  $('story-fullscreen').onclick=async()=>{try{if(document.fullscreenElement===document.documentElement)await document.exitFullscreen();else if(!document.fullscreenElement)await document.documentElement.requestFullscreen();}catch(e){$('story-result').textContent='El navegador no permitió pantalla completa. La presentación continúa en esta ventana.';}};
  document.addEventListener('keydown',e=>{
   if(!state.active)return;
+  if($('presentation-overlay').classList.contains('show-cover')){
+   if(['ArrowRight','PageDown','Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)go(0);}
+   else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}
+   else if(e.key==='Tab'){e.preventDefault();$('stage-cover').focus();}
+   return;
+  }
   if(e.key.toLowerCase()==='p'&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();if(!e.repeat)setPaused(pausedAt===null);return;}
   if(e.key==='Tab'){
    const modal=$('dev-overlay').classList.contains('vis')?$('dev-overlay'):$('sm-overlay').classList.contains('vis')?$('sm-overlay'):$('presentation-overlay');
@@ -190,7 +197,7 @@ function start(){
  PC_CONSOLE_RETURN=null;closeDevModal();closeSedeModal();closeDashboardPing();closeModal();closeComp();cancelPingSelection();clearPacketSimulation();
  map.classList.remove('expanded');$('story-map-slot').append(map);document.body.classList.add('client-presenting');$('presentation-overlay').hidden=false;
  root.PING_PLAYBACK_SPEED=1;$('story-variant').value=C5App.variant();
- try{go(0);$('stage-next').focus();}catch(e){close();$('presentation-launch-status').textContent='No se pudo preparar la presentación: '+e.message;}
+ try{showCover();}catch(e){close();$('presentation-launch-status').textContent='No se pudo preparar la presentación: '+e.message;}
 }
 function updateCascadeButton(){const b=$('story-wan-next');if(!b)return;b.hidden=scene().id!=='wan-cascade';const next=story.wanCascade[state.cascadeStage+1];b.disabled=state.cascadePlayed&&state.cascadeStage>=story.wanCascade.length-1;b.textContent=!state.cascadePlayed?'Consultar el sistema':next?(next.expectedBranchWan?'Simular caída de '+wanName(next.failed):'Opcional: probar caída total'):'Sin más enlaces';}
 function runCascadeAction(){if(!state.cascadePlayed){state.cascadePlayed=true;updateCascadeButton();traceLayout(true);runDemo(false);return;}if(state.cascadeStage<story.wanCascade.length-1){state.cascadeStage++;go(state.index,true);}}
@@ -206,7 +213,14 @@ function prepare(s){
  if(s.demo==='firewall')C5App.fault('cm','fwA');
  _refresh();
 }
+function showCover(){
+ setPaused(false);stopClosingTraffic();clearTimeout(demoTimer);state.generation++;state.index=0;
+ $('presentation-overlay').classList.add('show-cover');$('stage-cover').focus();
+}
 function go(index,keepCascade=false){
+ if(state.active&&index===-1&&state.index===0){showCover();return;}
+ const fromCover=$('presentation-overlay').classList.contains('show-cover');
+ if(fromCover&&index>=0&&index<story.scenes.length){$('presentation-overlay').classList.remove('show-cover');$('stage-next').focus();}
  if(!state.active||index<0||index>=story.scenes.length)return;
  setPaused(false);stopClosingTraffic();clearTimeout(demoTimer);
  if(scene()?.id==='before-cut'){const replay=$('story-replay');replay.disabled=false;replay.onclick=()=>go(state.index);}state.index=index;state.lastReport=null;const generation=++state.generation,s=scene();if(s.id==='wan-cascade'&&!keepCascade){state.cascadeStage=0;state.cascadePlayed=false;}prepare(s);
@@ -238,7 +252,7 @@ function go(index,keepCascade=false){
  $('stage-facts').innerHTML=s.points.map(p=>'<li>'+esc(p)+'</li>').join('');
  $('story-scope').hidden=index!==0;$('story-scope').textContent=story.scope.sites+' sedes · '+story.scope.workers+' trabajadores · '+story.scope.workstations+' PCs · '+story.scope.phones+' teléfonos';
  $('story-future').hidden=s.id!=='context';$('story-future').textContent=s.id==='context'?'Próximas aperturas · '+story.scope.future.join(' · '):'Seis sedes futuras · red A: CLP '+story.scope.futureNetworkA.toLocaleString('es-CL')+' (logística adicional aparte) · WAN: CLP '+story.scope.futureWanMonthly.toLocaleString('es-CL')+'/mes al abrirlas.';
- $('stage-progress').textContent=(index+1)+' / '+story.scenes.length;$('stage-prev').disabled=index===0;$('stage-next').disabled=index===story.scenes.length-1;
+ $('stage-progress').textContent=(index+1)+' / '+story.scenes.length;$('stage-prev').disabled=false;$('stage-next').disabled=index===story.scenes.length-1;
  $('story-replay').hidden=!s.demo;$('story-replay').textContent=s.id==='before-ok'?'Ver ruta en operación normal':s.id==='before-cut'?'Volver a ver la escena':'Repetir demostración';$('story-wan-next').hidden=s.id!=='wan-cascade';updateCascadeButton();$('story-policy').hidden=s.id!=='security';$('story-policy').disabled=false;$('story-acl').hidden=s.id!=='security';
  $('story-topology').hidden=s.id!=='proposal';$('story-topology').textContent='Explorar topología';
  $('story-map-slot').hidden=s.visual!=='map';$('story-diagram').hidden=!['topology','short'].includes(s.visual);$('story-budget').hidden=!['budget','summary'].includes(s.visual);$('story-security').hidden=s.visual!=='security';
