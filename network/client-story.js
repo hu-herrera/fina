@@ -90,7 +90,8 @@ window.ClientStory={
       "message": "Un robo de cable o un accidente en el poste puede dejar a las oficinas esperando la reparación. Elegí reemplazar los enlaces MPLS por accesos satelitales y móviles. Así, la conexión con Casa Matriz deja de depender de ese poste.",
       "points": [
         "Con la propuesta, la sucursal puede llegar a Casa Matriz por Starlink, Leo, Entel 5G o WOM 4G.",
-        "Cada sucursal se comunica con Casa Matriz por un túnel VPN cifrado con IPsec."
+        "Arica: dos routers, dos switches y dos puntos de acceso Wi-Fi, uno por switch.",
+        "Casa Matriz: dos firewalls en alta disponibilidad. A usa Palo Alto PA-1410 y B usa OPNsense DEC3852. Las sucursales se conectan por VPN con IPsec."
       ],
       "expected": "La topología muestra la alternativa elegida y los cuatro enlaces WAN de Casa Matriz y la sucursal.",
       "section": "La propuesta"
