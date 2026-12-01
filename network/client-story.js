@@ -72,6 +72,17 @@ window.ClientStory={
       "section": "El problema"
     },
     {
+      "id": "legacy-topology",
+      "title": "Así se conectaba la sucursal de Arica",
+      "mode": "antes",
+      "visual": "topology",
+      "message": "Los PCs y teléfonos se conectaban a un switch. Desde ahí, un router enviaba el tráfico hacia Casa Matriz por el único enlace MPLS de la sucursal.",
+      "points": [
+        "Si ese enlace se cortaba, Arica perdía el acceso al sistema hasta que se recuperaba la conexión."
+      ],
+      "section": "La red anterior"
+    },
+    {
       "id": "proposal",
       "title": "Elegí cuatro accesos inalámbricos por sede",
       "mode": "despues",

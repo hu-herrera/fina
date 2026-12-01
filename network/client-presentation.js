@@ -156,7 +156,7 @@ function install(){
  const traceSlot=document.createElement('aside');traceSlot.id='story-trace-slot';traceSlot.hidden=true;document.querySelector('.client-visual').append(traceSlot);
  $('story-acl').onclick=()=>C5App.openSecurity(route().source);
  $('story-topology').onclick=()=>openSedeModal(scene().id==='firewall'?'cm':route().source);
- $('story-variant').onchange=e=>{C5App.setVariant(e.target.value);if(scene().visual==='topology'){clearTimeout(demoTimer);diagram(false);}else go(state.index);};
+ $('story-variant').onchange=e=>{C5App.setVariant(e.target.value);if(scene().visual==='topology'){diagram();}else go(state.index);};
  $('story-fullscreen').onclick=async()=>{try{if(document.fullscreenElement===document.documentElement)await document.exitFullscreen();else if(!document.fullscreenElement)await document.documentElement.requestFullscreen();}catch(e){$('story-result').textContent='El navegador no permitió pantalla completa. La presentación continúa en esta ventana.';}};
  document.addEventListener('keydown',e=>{
   if(!state.active)return;
@@ -254,6 +254,7 @@ function go(index,keepCascade=false){
  $('story-future').hidden=s.id!=='context';$('story-future').textContent=s.id==='context'?'Próximas aperturas · '+story.scope.future.join(' · '):'Seis sedes futuras · red A: CLP '+story.scope.futureNetworkA.toLocaleString('es-CL')+' (logística adicional aparte) · WAN: CLP '+story.scope.futureWanMonthly.toLocaleString('es-CL')+'/mes al abrirlas.';
  $('stage-progress').textContent=(index+1)+' / '+story.scenes.length;$('stage-prev').disabled=false;$('stage-next').disabled=index===story.scenes.length-1;
  $('story-replay').hidden=!s.demo;$('story-replay').textContent=s.id==='before-ok'?'Ver ruta en operación normal':s.id==='before-cut'?'Volver a ver la escena':'Repetir demostración';$('story-wan-next').hidden=s.id!=='wan-cascade';updateCascadeButton();$('story-policy').hidden=s.id!=='security';$('story-policy').disabled=false;$('story-acl').hidden=s.id!=='security';
+ $('story-variant').closest('label').hidden=s.id==='legacy-topology';
  $('story-topology').hidden=s.id!=='proposal';$('story-topology').textContent='Explorar topología';
  $('story-map-slot').hidden=s.visual!=='map';$('story-diagram').hidden=!['topology','short'].includes(s.visual);$('story-budget').hidden=!['budget','summary'].includes(s.visual);$('story-security').hidden=s.visual!=='security';
  traceLayout(s.visual==='map'&&Boolean(s.demo)&&!['before-ok','before-cut','wan-cascade'].includes(s.id));
@@ -261,7 +262,8 @@ function go(index,keepCascade=false){
  if(s.visual==='security')securityPanel();
  if(s.visual==='short')closingFilm();else if(s.visual==='topology')diagram();else if(s.visual==='budget')budget();else if(s.visual==='summary')summaryPanel(s.id);else{zoomReset();requestAnimationFrame(()=>{if(state.active&&state.generation===generation){if(s.demo&&!['before-ok','before-cut','wan-cascade'].includes(s.id))runDemo(false);else if(s.id==='closing')startClosingTraffic();else if(s.demo==='wan-cascade'){if(state.cascadePlayed)runDemo(false);else $('story-wan-next').focus({preventScroll:true});}else zoomReset();}});}
 }
-function diagram(before=true){
+function diagram(){
+ const before=scene().mode==='antes';
  const mode=before?'antes':'despues';
  if(ST.mode!==mode)toggleMode();
  const site=SEDES.find(s=>s.id===route().source),template=document.createElement('template');
@@ -269,11 +271,7 @@ function diagram(before=true){
  const svg=template.content.querySelector('.topo-svg');
  svg.removeAttribute('width');svg.removeAttribute('height');
  $('story-diagram').replaceChildren(svg);
- const button=document.createElement('button');button.type='button';
- button.textContent=before?'Ver propuesta '+C5App.variant():'Ver red anterior';
- button.onclick=()=>{clearTimeout(demoTimer);diagram(!before);};
- $('story-diagram').append(button);
- if(before)scheduleDemo(()=>{if($('dev-overlay').classList.contains('vis')||$('sm-overlay').classList.contains('vis'))return;diagram(false);},14000);
+
 }
 function traceLayout(show){$('story-trace-slot').hidden=!show;document.querySelector('.client-visual').classList.toggle('has-trace',show);}
 function runDemo(authorized){
