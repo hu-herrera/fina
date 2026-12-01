@@ -310,12 +310,27 @@ function closingFilm(){
    parent.append(n);return n;
  }
  let step=0;
- const actions=['Consultar el sistema','Cortar el acceso de Arica','Probar el corte del poste central','Repetir la escena'];
+ let manualZoom=false;
+ const actions=['1/3 · Enviar consulta','2/3 · Cortar MPLS de Arica','3/3 · Cortar MPLS de Casa Matriz','Repetir las tres fases'];
+ svg.addEventListener('wheel',event=>{
+   const matrix=svg.getScreenCTM();
+   if(!matrix||!event.deltaY)return;
+   event.preventDefault();
+   const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+   const view=svg.viewBox.baseVal;
+   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+   const width=clamp(view.width*(event.deltaY<0?0.84:1/0.84),105,500);
+   const height=width>=500?1050:Math.min(1050,view.height*width/view.width);
+   const x=clamp(point.x-(point.x-view.x)*width/view.width,-65,435-width);
+   const y=clamp(point.y-(point.y-view.y)*height/view.height,-25,1025-height);
+   manualZoom=true;
+   svg.setAttribute('viewBox',[x,y,width,height].join(' '));
+ },{passive:false});
  function draw(){
    const routes=svg.querySelector('.routes'),sites=svg.querySelector('.sites');
    routes.replaceChildren();sites.replaceChildren();
    ST.mpls.cm=step===3?'caido':'activo';ST.mpls[route().source]=step===2?'caido':'activo';_refresh();
-   svg.setAttribute('viewBox',step===3?'-65 -25 500 1050':'65 -15 300 420');
+   if(!manualZoom)svg.setAttribute('viewBox',step===3?'-65 -25 500 1050':'65 -15 300 420');
    for(const s of offices){
      const [x,y]=sedePos(s),example=s.id===route().source;
      const ok=evaluateMapPing(s.id,'cm',getPCs(s)[0].ip,getPCs(central)[0].ip).ok;
@@ -332,7 +347,7 @@ function closingFilm(){
 
      const landmarks=[[-18.7,-70.2],[-19.9,-69.8],[-22.45,-69.65],[-24.8,-69.85],[-27.35,-70.3],[-29.9,-70.95],[-31.5,-71.05]].map(([lat,lon])=>project(lat,lon));
      const full=[[x,y],...landmarks,pole,[cx,cy]];
-     const trip=ok?full:step===3?full.slice(0,-1):full.slice(0,3);
+     const trip=ok?full:step===3?full.slice(0,-1):full.slice(0,5);
      const end=trip[trip.length-1],line=pts=>'M'+pts.map(p=>p.join(' ')).join(' L');
      add(routes,'path',{'data-office':s.id,d:line(full),fill:'none',stroke:'#9ab7c4','stroke-width':2,'stroke-dasharray':'4 3'});
      
@@ -346,15 +361,15 @@ function closingFilm(){
        send(trip,()=>{
          if(!ok){
            if(step===3){
-             svg.setAttribute('viewBox',[Math.min(cx,pole[0])-94,Math.min(cy,pole[1])-94,300,200].join(' '));
+
              const cut=sites.querySelector('[data-central-cut]');
              if(cut)sites.append(cut);
            }
-           showQuota(false);button.disabled=false;if(step===2)scheduleDemo(advance,6500);return;
+           showQuota(false);button.disabled=false;return;
          }
          status.textContent='Casa Matriz recibe la consulta y envía la respuesta a Arica.';
          packet.replaceChildren();packet.setAttribute('fill','#70efd6');
-         send([...trip].reverse(),()=>{showQuota(true);button.disabled=false;status.textContent='Respuesta recibida en Arica. El ejecutivo puede continuar la atención.';scheduleDemo(advance,5500);});
+         send([...trip].reverse(),()=>{showQuota(true);button.disabled=false;status.textContent='Respuesta recibida en Arica. El ejecutivo puede continuar la atención.';});
        });
      }
      if(!ok&&example)add(sites,'text',{...(step===3?{'data-central-cut':''}:{}),x:end[0]-9,y:end[1]+8,fill:'#ff866e','font-size':32},'×');
@@ -365,11 +380,11 @@ function closingFilm(){
    add(sites,'circle',{cx,cy,r:8,fill:'#ffe7a8'});
    add(sites,'text',{x:cx+14,y:cy+8,fill:'white','font-size':24},'Casa Matriz');
    const captions=['El ejecutivo necesita consultar el sistema.','El ejecutivo envía una consulta.','Corte local. La consulta de Arica se detiene antes de llegar a Santiago.','Corte del poste compartido. Ambos MPLS quedan fuera de servicio. Las 22 sucursales pierden acceso al sistema.'];
-   if(step)document.getElementById('counter-screen').querySelector('output').textContent='Consultando a Casa Matriz…';status.textContent=captions[step];button.textContent=actions[step];button.disabled=step!==0;
+   if(step)document.getElementById('counter-screen').querySelector('output').textContent='Consultando a Casa Matriz…';status.textContent=captions[step];button.textContent=actions[step];button.disabled=false;
    if(!step)document.getElementById('counter-screen').querySelector('output').textContent='Pendiente de consulta';
  }
- function advance(){clearTimeout(demoTimer);step=(step+1)%4;draw();if(step===0)scheduleDemo(advance,3500);}
- button.hidden=false;button.onclick=advance;draw();scheduleDemo(advance,3500);
+ function advance(){clearTimeout(demoTimer);step=(step+1)%4;draw();}
+ button.hidden=false;button.onclick=advance;draw();
 
 }function authorize(){if(!state.active||scene().id!=='security')return;$('story-security').hidden=true;$('story-map-slot').hidden=false;traceLayout(true);runDemo(true);$('story-policy').disabled=true;}
 function securityPanel(){
