@@ -133,7 +133,7 @@ function pcConfig(s,pc){const a=access(s.id,pc),p=site(s.id);return `<div class=
 function securityCases(id){const p=pcs(sede(id))[0],a=access(id,p);return security.cases(site(id),a.pcIp).map(f=>f.id==='voice'?{...f,sourceIp:a.phoneIp}:f);}
 function securityTest(id,caseId){
  const flow=securityCases(id).find(f=>f.id===caseId);if(!flow)throw Error('Flujo no definido.');
- const decision=security.evaluate(D.sites,flow,PING_DIAGNOSTIC_RULE),src=sede(flow.sourceSite),pc=pcs(src)[0],a=access(src.id,pc),cm=sede('cm'),central=status('cm');
+ const decision=security.evaluate(variant==='B'?D.bSites:D.sites,flow,PING_DIAGNOSTIC_RULE),src=sede(flow.sourceSite),pc=pcs(src)[0],a=access(src.id,pc),cm=sede('cm'),central=status('cm');
  const sourceStatus=status(src.id),guestAccess=sourceStatus.links.some(l=>l.role==='AP_TRUNK'&&l.allowed_vlans.includes(40)&&sourceStatus.switchGateway[Number(l.b.at(-1))]);
  let local=decision.source.zone==='USERS'?a.network:decision.source.zone==='VOICE'?a.phoneMode!=='down'&&sourceStatus.gatewayAvailable:decision.source.zone==='GUESTS'?guestAccess:sourceStatus.gatewayAvailable;
  let available=local&&central.gatewayAvailable;
@@ -164,13 +164,19 @@ function exportSpec(id){const p=site(id);return {profile:'C5',variant,scope:'MOD
 function download(id){const data=exportSpec(id),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='C5-'+variant+'-'+id+'-especificacion.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return data;}
 function normalizeDevice(id,type){return type==='router'||type==='fw'&&id==='cm'?(id==='cm'?(status(id).activeEdge||'fwA'):'r1'):type;}
 function deviceConfig(id,n,startup=false){return root.C5DeviceConfig.build(site(id),n,variant,{...state(id),adminDown:startup?state(id).savedAdminDown:state(id).adminDown},status(id),security);}
-function configText(id,n,startup=false){return root.C5DeviceConfig.text(deviceConfig(id,n,startup));}
+function configText(id,n,startup=false){const text=root.C5DeviceConfig.text(deviceConfig(id,n,startup));
+ if(variant==='A'&&/^sw[12]$/.test(n))return text+'\n\n'+security.ciscoAccess(site(id),n,startup?null:PING_DIAGNOSTIC_RULE);
+ return text;}
 function deviceState(id,n){const z=status(id),c=deviceConfig(id,n);return ['Equipo: '+id.toUpperCase()+' / '+n,'Modelo: '+c.model,'Función: '+c.role,'IP de gestión: '+c.managementIp,...(c.server?[...['Núcleos: '+c.server.physical_cores,'RAM: '+c.server.ram_gib_after+' GiB','Almacenamiento: '+c.server.usable_storage_gb_after+' GB útiles'],'Servicios: '+c.server.services.map(s=>s.name+' '+s.ip).join(' · '),'Quórum: '+z.dc.votes+'/3','Aplicación / BD: '+(z.dc.activeApplicationHost||'sin host'),'Telefonía / servicios: '+(z.dc.activeServicesHost||'sin host')]:[]),'Estado: '+(c.powered?'Encendido':'Apagado'),...(c.isFirewall?['Sincronización de sesiones: '+(z.haSyncAvailable?'enlace disponible':'sin enlace; no se conserva el estado entre miembros')]:[]),...(/^(r|fw)/.test(n)?['Rol de borde: '+(c.active?'Activo':'Reserva'),'Transporte seleccionado: '+c.wan]:[]),'Redundancia: '+c.redundancy,'Interfaces operativas: '+c.ports.filter(p=>p.up).length+' / '+c.ports.length].join('\n');}
 function downloadConfig(id,type){const text=configText(id,normalizeDevice(id,type)),url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='C5-'+variant+'-'+id+'-'+type+'-configuracion.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return text;}
 function deviceTable(headers,rows){return '<div class="c5-policy-scroll"><table class="c5-policy-table"><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
 function cli(id,type,command){
   const n=normalizeDevice(id,type),z=status(id),s=state(id),p=site(id),cmd=command.trim().toLowerCase().replace(/\s+/g,' ');
  if(z.poweredNodes[n]===false||s.faults.includes('site')||s.faults.includes(n))return 'Sin respuesta: equipo apagado en el escenario.';
+ if(variant==='A'&&/^sw[12]$/.test(n)&&['show access-lists','show ip access-lists'].includes(cmd)){
+   const config=security.ciscoAccess(p,n,PING_DIAGNOSTIC_RULE);
+   return (config.match(/^ip access-list [^\n]+\n(?: [^\n]+\n)+/gm)||[]).join('\n').trim();
+ }
  if(['show access-lists','show ip access-lists','show security policy','show firewall rules'].includes(cmd))return policyText();
  const branchRouter=id!=='cm'&&['r1','r2'].includes(n);
  if(branchRouter&&variant==='B'&&cmd==='/interface bonding print detail'){
@@ -254,7 +260,7 @@ wrap('buildPacketRoute',route);wrap('collapsePacketRoute',r=>r);
 wrap('renderLocalPingTopology',(s,a,b)=>'<div class="ping-local-topology"><p>'+route(s,s,false,a,b).map(n=>esc(n.label)).join(' → ')+'</p></div>');
 wrap('packetPolicyDecision',(src,dst,a,b,app='icmp')=>{
  if(!a||!b)return {action:'deny',rule:'HOST-NO-DISPONIBLE'};
- return security.evaluate(D.sites,{sourceSite:src.id,sourceIp:access(src.id,a).pcIp,destinationIp:access(dst.id,b).pcIp,protocol:app==='icmp'?'icmp':'tcp',port:app==='icmp'?0:app==='ssl'?443:22},PING_DIAGNOSTIC_RULE);
+ return security.evaluate(variant==='B'?D.bSites:D.sites,{sourceSite:src.id,sourceIp:access(src.id,a).pcIp,destinationIp:access(dst.id,b).pcIp,protocol:app==='icmp'?'icmp':'tcp',port:app==='icmp'?0:app==='ssl'?443:22},PING_DIAGNOSTIC_RULE);
 });
 const oldSetRule=setPingDiagnosticRule;
 wrap('setPingDiagnosticRule',(src,dst,source,target)=>{const active=(id,ip)=>{const p=site(id)&&pcs(sede(id)).find(p=>p.ip===ip||access(id,p).pcIp===ip);return p?access(id,p).pcIp:ip;};oldSetRule(src,dst,src?active(src,source):source,src?active(dst,target):target);});

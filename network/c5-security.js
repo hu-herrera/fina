@@ -86,7 +86,7 @@ function cases(s,pcIp=s.endpoints[0].pc){
  return [flow('app','Colaborador → aplicación HTTPS',pcIp,services.app,'tcp',443),flow('database','Colaborador → base de datos',pcIp,services.database,'tcp',5432),flow('guest-internal','Invitado → aplicación interna',host(s.addressing.guests.network),services.app,'tcp',443),flow('guest-web','Invitado → web pública',host(s.addressing.guests.network),'8.8.8.8','tcp',443),flow('voice','Teléfono → PBX TLS',s.endpoints[0].phone,services.pbx,'tcp',5061),flow('user-mgmt','Colaborador → gestión SSH',pcIp,host(s.addressing.management.network,2),'tcp',22),flow('admin','NOC → gestión SSH',services.admin,host(s.addressing.management.network,2),'tcp',22,'cm'),flow('dns','Colaborador → DNS corporativo',pcIp,services.dns,'udp',53),flow('aaa','Gestión → RADIUS central',host(s.addressing.management.network,2),services.aaa,'udp',1812)];
 }
 function networkPair(cidr){const [base,bits]=cidr.split('/'),wildcard=(2**(32-Number(bits))-1)>>>0;return base+' '+[24,16,8,0].map(n=>(wildcard>>>n)&255).join('.');}
-function ciscoAccess(s){
+function ciscoAccess(s,node,diagnostic){
  const lines=['! C5 '+s.id.toUpperCase()+' - ACL del acceso L3 y puertos de acceso', '! Aplicar sobre el stack/gateway de acceso; nunca sobre los trunks de proveedores.', '! Las reglas del firewall central y los controles de host complementan estas ACL.'],blocks={};
  const corp=['users','wifi_users','voice','wifi_voice','guests','management'];
  for(const key of corp){const n=s.addressing[key],net=networkPair(n.network),name='C5-'+s.id.toUpperCase()+'-V'+n.vlan+'-IN';let sequence=10;
@@ -98,6 +98,10 @@ function ciscoAccess(s){
   }
   if(['users','wifi_users'].includes(key)){
    for(const other of ['users','wifi_users'])ace('permit icmp '+net+' '+networkPair(s.addressing[other].network));
+   if(diagnostic){
+     if(diagnostic.src===s.id&&inNetwork(diagnostic.source,n.network)&&ipv4(diagnostic.target)!==null)ace('permit icmp host '+diagnostic.source+' host '+diagnostic.target+' echo');
+     if(diagnostic.dst===s.id&&inNetwork(diagnostic.target,n.network)&&ipv4(diagnostic.source)!==null)ace('permit icmp host '+diagnostic.target+' host '+diagnostic.source+' echo-reply');
+   }
    ace('permit tcp '+net+' host '+services.app+' eq 443');
   }
   if(['voice','wifi_voice'].includes(key)){
@@ -124,9 +128,9 @@ function ciscoAccess(s){
  }
  const pacl=(suffix,keys)=>{const name='C5-'+s.id.toUpperCase()+'-'+suffix;lines.push('ip access-list extended '+name);let n=10;for(const text of new Set(keys.flatMap(k=>blocks[k]).filter(t=>t!=='deny ip any any log'))){lines.push(' '+n+' '+text);n+=10;}lines.push(' '+n+' deny ip any any log','exit');return name;};
  const edge=pacl('EDGE-V4',['users','voice']);
- for(const pc of s.endpoints)lines.push('interface GigabitEthernet'+pc.switch+'/0/'+pc.port,' switchport mode access',' switchport access vlan 10',' switchport voice vlan 20',' spanning-tree portfast',' spanning-tree bpduguard enable',' ip access-group '+edge+' in','exit');
+ for(const pc of s.endpoints.filter(pc=>!node||node==='sw'+pc.switch))lines.push('interface GigabitEthernet'+(s.id==='cm'?pc.switch:1)+'/0/'+pc.port,' switchport mode access',' switchport access vlan 10',' switchport voice vlan 20',' spanning-tree portfast',' spanning-tree bpduguard enable',' ip access-group '+edge+' in','exit');
  lines.push('vlan 999',' name UNUSED-NATIVE','exit');
- for(const link of s.links.filter(l=>l.role==='AP_TRUNK'))lines.push('interface '+link.portB,' switchport mode trunk',' switchport trunk native vlan 999',' switchport trunk allowed vlan 40,110,120,130','exit');
+ for(const link of s.links.filter(l=>l.role==='AP_TRUNK'&&(!node||l.b===node)))lines.push('interface '+link.portB,' switchport mode trunk',' switchport trunk native vlan 999',' switchport trunk allowed vlan 40,110,120,130','exit');
  lines.push('ip access-list standard C5-VTY-NOC',' 10 permit host '+services.admin,' 999 deny any log','exit','ip ssh version 2','line vty 0 15',' access-class C5-VTY-NOC in',' transport input ssh','exit','! Guardar despues de verificar las pruebas y el acceso de gestion.');
  return lines.join('\n')+'\n';
 }
